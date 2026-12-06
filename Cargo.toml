@@ -20,3 +20,4 @@ time = { version = "0.3.55", features = ["formatting", "macros"] }
 schemars = { version = "1.2.3" } # formatted output
 async-stream = { version = "0.3.6" }
 futures = { version = "0.3.34" }
+backon = { version = "1.7.0" } # retry

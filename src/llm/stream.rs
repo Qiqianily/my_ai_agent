@@ -3,6 +3,7 @@ use async_openai::types::chat::{
     ChatCompletionRequestUserMessageArgs, CreateChatCompletionRequestArgs,
 };
 use async_stream::stream;
+use backon::{ExponentialBuilder, Retryable};
 use futures::{Stream, StreamExt};
 
 /// 调用 OpenAI API 完成聊天请求
@@ -68,4 +69,33 @@ pub fn chat_complete_with_stream(
             }
         }
     }
+}
+
+/// stream output with retry 3 times
+pub async fn chat_stream_with_retry(
+    model: &str,
+    system: Option<&str>,
+    prompt: &str,
+) -> anyhow::Result<String> {
+    let op = || async {
+        let s = chat_complete_with_stream(model, system, prompt);
+        futures::pin_mut!(s);
+        let mut output = String::new();
+        while let Some(chunk) = s.next().await {
+            match chunk {
+                Ok(txt) => {
+                    output.push_str(&txt);
+                    print!("{}", txt);
+                }
+                Err(err) => {
+                    tracing::error!("\nError while streaming: {}", err);
+                    return Err(err);
+                }
+            }
+        }
+        Ok(output)
+    };
+    // 重试策略：最多重试 3 次，每次间隔递增，第一次失败等待 1 秒，第二次失败等待 2 秒，第三次失败等待 4 秒
+    op.retry(ExponentialBuilder::default().with_max_times(3))
+        .await
 }
