@@ -1,0 +1,34 @@
+use agent::{constants::DEEPSEEK_MODEL_FLASH, llm::complete::chat_complete};
+use time::{UtcOffset, macros::format_description};
+use tracing::Level;
+use tracing_subscriber::fmt::time::OffsetTime;
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    // 加载环境变量
+    dotenvy::dotenv()?;
+    // 创建一个固定的 UTC+8 偏移量
+    let beijing_offset = UtcOffset::from_hms(8, 0, 0).expect("Invalid offset");
+    // 定义时间格式
+    let time_format =
+        format_description!("[year]-[month]-[day] [hour]:[minute]:[second].[subsecond digits:3]");
+    // 使用 OffsetTime 组合偏移量和格式
+    let timer = OffsetTime::new(beijing_offset, time_format);
+    // 初始化日志订阅者
+    let subscriber = tracing_subscriber::fmt::Subscriber::builder()
+        .with_timer(timer)
+        .with_max_level(Level::DEBUG)
+        .finish();
+    // 设置全局日志订阅者
+    tracing::subscriber::set_global_default(subscriber)?;
+    // 调用 chat_complete 函数
+    let result = chat_complete(
+        DEEPSEEK_MODEL_FLASH,
+        Some("你是一个全能小助手"),
+        "1992年中国内地足球赛冠军是谁？",
+    )
+    .await?;
+    // 打印结果
+    println!("Result: {}", result);
+    Ok(())
+}
