@@ -1,5 +1,5 @@
 use agent::{
-    constants::DEEPSEEK_MODEL_FLASH, llm::structured::chat_complete_with_structured_output,
+    constants::DEEPSEEK_MODEL_FLASH, llm::structured_ds::chat_complete_with_structured_output_ds,
 };
 use time::{UtcOffset, macros::format_description};
 use tracing::Level;
@@ -24,13 +24,13 @@ async fn main() -> anyhow::Result<()> {
     // 设置全局日志订阅者
     tracing::subscriber::set_global_default(subscriber)?;
     // 调用 chat_complete 函数
-    let result = chat_complete_with_structured_output(
+    let result = chat_complete_with_structured_output_ds(
         DEEPSEEK_MODEL_FLASH,
-        Some("你是一个全能小助手"),
         "我想去南京参观明孝陵的话，我应该怎么安排呢？",
     )
     .await?;
     // 打印结果
     println!("Result: {:#?}", result);
+    println!("----------------------------------------------------");
     Ok(())
 }
